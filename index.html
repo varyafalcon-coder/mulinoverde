@@ -1083,9 +1083,18 @@ function getNightlyRate(apt, nights) {
   return p['7+'];
 }
 
+// Reads a number field and never lets it go below the minimum
+function readMin(id, min) {
+  var el = document.getElementById(id);
+  var n = parseInt(el.value);
+  if (isNaN(n)) return min;
+  if (n < min) { n = min; el.value = min; }
+  return n;
+}
+
 function calcPrice() {
-  calcNights = parseInt(document.getElementById('calc-nights').value) || 1;
-  calcExtra = parseInt(document.getElementById('calc-extra').value) || 0;
+  calcNights = readMin('calc-nights', 1);
+  calcExtra = readMin('calc-extra', 0);
 
   // If nothing selected, default back to small
   if (selectedApts.size === 0) {
@@ -1165,6 +1174,11 @@ function toggleApt(apt, btn) {
     btn.style.outline = 'none';
   } else {
     selectedApts.add(apt);
+    // All three apartments = the whole mill: switch to "Tutto il Mulino"
+    if (selectedApts.size === 3) {
+      toggleApt('all', document.querySelector('.apt-btn[onclick*="\'all\'"]'));
+      return;
+    }
     btn.style.background = '#2d3d28';
     btn.style.outline = '2px solid #b8945a';
   }
@@ -1208,7 +1222,7 @@ function getCommRate(apt, nights) {
 }
 
 function calcCommPrice() {
-  commNights = parseInt(document.getElementById('comm-nights').value) || 1;
+  commNights = readMin('comm-nights', 1);
 
   if (selectedCommApts.size === 0) {
     selectedCommApts.add('small');
@@ -1228,7 +1242,7 @@ function calcCommPrice() {
   }
   warn.style.display = needsMin2 ? 'block' : 'none';
 
-  commExtra = parseInt((document.getElementById('comm-extra') || {value:'0'}).value) || 0;
+  commExtra = readMin('comm-extra', 0);
   var commExtraHint = document.getElementById('comm-extra-hint');
   if (commExtraHint) commExtraHint.style.display = commExtra > 0 ? 'block' : 'none';
 
@@ -1242,6 +1256,12 @@ function calcCommPrice() {
     totalRate += rate;
     parts.push(apt.charAt(0).toUpperCase() + apt.slice(1) + ' €' + rate);
   });
+  // Event surcharge (80 euro/night) is charged once per booking. Each price in
+  // commPrices already includes it, so remove the repeats when 2 apartments are selected.
+  if (selectedCommApts.size > 1) {
+    totalRate -= 80 * (selectedCommApts.size - 1);
+    parts = [parts.map(function(t) { return t.split(' ')[0]; }).join(' + ') + ' €' + totalRate];
+  }
   var extraCost = commExtra * 22 * commNights;
   var total = totalRate * commNights + extraCost;
   document.getElementById('comm-price-display').textContent = '€' + total.toLocaleString('it-IT');
@@ -1283,6 +1303,11 @@ function toggleCommApt(apt, btn) {
     btn.style.outline = 'none';
   } else {
     selectedCommApts.add(apt);
+    // All three apartments = the whole mill: switch to "Tutto il Mulino"
+    if (selectedCommApts.size === 3) {
+      toggleCommApt('all', document.querySelector('.capt-btn[onclick*="\'all\'"]'));
+      return;
+    }
     btn.style.background = '#2d3d28';
     btn.style.outline = '2px solid #b8945a';
   }
